@@ -1,23 +1,3 @@
-"""
-PIPELINE: YouTube → MP3 → TXT
-
-ETAP 0 (opcjonalny):
-- Pobiera wszystkie linki z kanału YouTube
-- Zapisuje je do pliku video_links.txt
-
-ETAP 1 (opcjonalny):
-- Pobiera MP3 z YouTube
-- Pomija pliki, które już istnieją
-
-ETAP 2 (opcjonalny):
-- Konwertuje MP3 → TXT (Whisper)
-- Pomija już przetworzone pliki
-
-Wymagania:
-pip install yt-dlp openai-whisper tqdm
-+ ffmpeg
-"""
-
 import yt_dlp
 import whisper
 import os
@@ -81,23 +61,23 @@ def fetch_links():
 def download_mp3(url):
 
     ydl_opts = {
-        'format': 'bestaudio/best',
-        'postprocessors': [{
-            'key': 'FFmpegExtractAudio',
-            'preferredcodec': 'mp3',
-            'preferredquality': '320',
+        "format": "bestaudio/best",
+        "postprocessors": [{
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": "mp3",
+            "preferredquality": "320",
         }],
-        'outtmpl': os.path.join(MP3_DIR, '%(title)s.%(ext)s'),
-        'noplaylist': True,
-        'quiet': True,
+        "outtmpl": os.path.join(MP3_DIR, "%(title)s.%(ext)s"),
+        "noplaylist": True,
+        "quiet": True,
             # ✅ NEW FORMAT (fix your error)
-#        'js_runtimes': {
-#            'deno': {}
+#        "js_runtimes": {
+#            "deno": {}
 #
 
 
     # 🔥 KLUCZOWE
-#        'cookiesfrombrowser': ('chrome', 'Default'),
+#        "cookiesfrombrowser": ("chrome", "Default"),
 
     }
 

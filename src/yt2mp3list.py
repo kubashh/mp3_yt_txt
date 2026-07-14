@@ -3,13 +3,11 @@ import os
 import time
 import random
 import csv
+from lib.consts import Config
 
-INPUT_FILE = "D:/crish/python/mp32text/output/video_links_stlucarz.txt"
-OUTPUT_DIR = os.path.join("output", "mp3")
-CSV_FILE = os.path.join("output", "metadata.csv")
 
 def rand_delay():
-    random.uniform(10, 25)
+    return random.uniform(10, 25)
 
 
 def format_duration(seconds):
@@ -20,14 +18,14 @@ def format_duration(seconds):
     return f"{hours:02}:{mins:02}:{secs:02}"
 
 
-def load_existing_links():
-    """Wczytaj linki z CSV (kolumna 'Link')"""
+def load_existing_links(config: Config):
+    # Wczytaj linki z CSV (kolumna "Link")
     existing = set()
 
-    if not os.path.exists(CSV_FILE):
+    if not os.path.exists(config.links_path):
         return existing
 
-    with open(CSV_FILE, "r", encoding="utf-8") as f:
+    with open(config.links_path, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for row in reader:
             link = row.get("Link")
@@ -37,12 +35,12 @@ def load_existing_links():
     return existing
 
 
-def download_mp3(url):
+def download_mp3(url, config: Config):
     ydl_opts = {
-        'format': 'bestaudio/best',
-        'outtmpl': os.path.join(OUTPUT_DIR, '%(title)s.%(ext)s'),
-        'noplaylist': True,
-        'quiet': True
+        "format": "bestaudio/best", # TODO use quality specified in config
+        "outtmpl": os.path.join(config.videos_dir, "%(title)s.%(ext)s"),
+        "noplaylist": True,
+        "quiet": True
     }
 
     try:
@@ -58,12 +56,12 @@ def download_mp3(url):
             mp3_path = os.path.splitext(file_path)[0] + ".mp3"
 
             ydl_opts_post = {
-                'postprocessors': [{
-                    'key': 'FFmpegExtractAudio',
-                    'preferredcodec': 'mp3',
-                    'preferredquality': '192',
+                "postprocessors": [{
+                    "key": "FFmpegExtractAudio",
+                    "preferredcodec": "mp3",
+                    "preferredquality": "192",
                 }],
-                'quiet': True
+                "quiet": True
             }
 
             with yt_dlp.YoutubeDL(ydl_opts_post) as ydl_post:
@@ -79,8 +77,8 @@ def download_mp3(url):
             }
 
     except Exception as e:
-        print(f"Błąd przy {url}: {e}")
-        return None
+        print(f"Error in {url}: {e}")
+        return
 
 
 def print_progress(current, total, bar_length=40):
@@ -90,21 +88,21 @@ def print_progress(current, total, bar_length=40):
     print(f"\r|{bar}| {current}/{total}", end="")
 
 
-def main():
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+def yt2mp3list(config: Config):
+    # If no links read it from links
+    if len(config.links) == 0:
+        pass
+    print(f"Audio quality: {config.audio_quality}")
 
-    with open(INPUT_FILE, "r", encoding="utf-8") as f:
-        links = [line.strip() for line in f if line.strip()]
+    # Make dir for videos
+    os.makedirs(config.videos_dir, exist_ok=True)
 
-    print(f"Znaleziono {len(links)} linków")
+    links = config.videos_links
 
-    existing_links = load_existing_links()
-    print(f"Już w CSV: {len(existing_links)} linków")
+    # Check is header needed
+    file_exists = os.path.exists(config.links_path)
 
-    # sprawdź czy trzeba dopisać nagłówek
-    file_exists = os.path.exists(CSV_FILE)
-
-    with open(CSV_FILE, "a", newline="", encoding="utf-8") as csvfile:
+    with open(config.links_path, "a", newline="", encoding="utf-8") as csvfile:
         writer = csv.writer(csvfile)
 
         if not file_exists:
@@ -115,10 +113,10 @@ def main():
         for i, link in enumerate(links, 1):
             print_progress(i, len(links))
 
-            if link in existing_links:
+            if link in links:
                 continue
 
-            data = download_mp3(link)
+            data = download_mp3(link, config)
 
             if data:
                 writer.writerow([
@@ -134,9 +132,5 @@ def main():
             if i < len(links):
                 time.sleep(rand_delay())
 
-    print(f"\nDodano {processed} nowych rekordów")
-    print("Gotowe!")
-
-
-if __name__ == "__main__":
-    main()
+    print(f"\nAdded {processed} new audios")
+    print("Done.")

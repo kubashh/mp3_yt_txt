@@ -8,7 +8,7 @@ def mp3_to_text(mp3_path, output_txt="transkrypcja.txt", model_name="large"):
 
     :param mp3_path: ścieżka do pliku MP3
     :param output_txt: ścieżka do pliku wynikowego .txt
-    :param model_name: 'tiny', 'base', 'small', 'medium', 'large' – większe = dokładniejsze
+    :param model_name: "tiny", "base", "small", "medium", "large" – większe = dokładniejsze
     """
 
     if not os.path.exists(mp3_path):
